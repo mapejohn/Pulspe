@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PulsePay</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{font-family:Arial;background:#0f172a;color:white;margin:0;padding:20px}
+.card{background:#1e293b;padding:20px;border-radius:16px;margin-bottom:15px}
+h1{color:#22c55e;text-align:center}
+input{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:0;box-sizing:border-box}
+button{width:100%;padding:13px;background:#22c55e;border:0;border-radius:10px;font-weight:bold;font-size:16px}
+button:active{opacity:.8}
+.balance{font-size:32px;font-weight:bold;text-align:center}
+.small{color:#94a3b8;font-size:13px;text-align:center}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<h1>💚 PulsePay</h1>
+<p class="small">Send money fast • Uganda</p>
+
+<div id="authCard" class="card">
+<h2>Login / Sign Up</h2>
+<input id="email" type="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login / Sign Up</button>
+<p id="authMsg" class="small"></p>
+</div>
+
+<div id="appCard" class="card hidden">
+<p class="small">Welcome</p>
+<p id="userEmail" class="small"></p>
+<p class="small">Your Balance</p>
+<div class="balance" id="balance">UGX 0</div>
+<br>
+<input id="toPhone" placeholder="Receiver phone e.g 0771234567">
+<input id="amount" type="number" placeholder="Amount UGX">
+<button onclick="sendMoney()">Send Money</button>
+<p id="sendMsg" class="small"></p>
+<button onclick="logout()" style="background:#ef4444;margin-top:10px">Logout</button>
+</div>
+
+<div class="card">
+<h3>Recent Activity</h3>
+<div id="history"><p class="small">No transactions yet</p></div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://rzzroyvyyimvugrfwibn.supabase.co";
+const SUPABASE_KEY = "PASTE_YOUR_KEY_HERE";
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let balance = 50000;
+let history = [];
+
+async function login(){
+  const email = document.getElementById('email').value;
+  const password = document.getElementById('password').value;
+  if(!email || !password){ document.getElementById('authMsg').innerText = "Enter email and password"; return; }
+  document.getElementById('authMsg').innerText = "Loading...";
+  let { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+  if(error){
+    let sign = await supabaseClient.auth.signUp({ email, password });
+    if(sign.error){ document.getElementById('authMsg').innerText = sign.error.message; return; }
+    data = sign.data;
+  }
+  document.getElementById('authCard').classList.add('hidden');
+  document.getElementById('appCard').classList.remove('hidden');
+  document.getElementById('userEmail').innerText = email;
+  updateUI();
+}
+
+function updateUI(){
+  document.getElementById('balance').innerText = "UGX " + balance.toLocaleString();
+  if(history.length===0) return;
+  document.getElementById('history').innerHTML = history.map(h=>`<p>📤 ${h.to} - UGX ${h.amount} <span class="small">${h.time}</span></p>`).join('');
+}
+
+async function sendMoney(){
+  const to = document.getElementById('toPhone').value;
+  const amt = parseInt(document.getElementById('amount').value);
+  if(!to || !amt){ document.getElementById('sendMsg').innerText = "Enter phone and amount"; return; }
+  if(amt > balance){ document.getElementById('sendMsg').innerText = "Not enough balance"; return; }
+  balance -= amt;
+  history.unshift({to: to, amount: amt, time: new Date().toLocaleString()});
+  updateUI();
+  document.getElementById('sendMsg').innerText = "✅ Sent UGX " + amt.toLocaleString() + " to " + to;
+  document.getElementById('toPhone').value = "";
+  document.getElementById('amount').value = "";
+}
+
+async function logout(){
+  await supabaseClient.auth.signOut();
+  location.reload();
+}
+</script>
+</body>
+</html>
